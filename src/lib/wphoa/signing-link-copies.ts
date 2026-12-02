@@ -27,7 +27,7 @@ function sealKey(env: EnvSource) {
  * means the sender cannot copy this link, and signing must not depend on it.
  */
 export async function rememberSigningLink(
-  link: { exp: number; token: string; tokenHash: string },
+  link: { token: string; tokenHash: string },
   {
     database,
     env = process.env,
@@ -40,18 +40,19 @@ export async function rememberSigningLink(
     await db.query(
       `
         with gone as (
-          delete from wphoa_signing_link_copies where expires_at < $4
+          -- A day's grace: a link is saved on its signer only after this
+          -- copy is written, sometimes in a transaction still open.
+          delete from wphoa_signing_link_copies c
+          where c.created_at < $3 - 86400
+            and not exists (
+              select 1 from signers s where s.signing_token_hash = c.token_hash
+            )
         )
-        insert into wphoa_signing_link_copies (token_hash, sealed_token, expires_at)
+        insert into wphoa_signing_link_copies (token_hash, sealed_token, created_at)
         values ($1, $2, $3)
         on conflict (token_hash) do nothing
       `,
-      [
-        link.tokenHash,
-        encryptPrivateKey(link.token, sealKey(env)),
-        link.exp,
-        now,
-      ],
+      [link.tokenHash, encryptPrivateKey(link.token, sealKey(env)), now],
     );
   } catch (error) {
     console.error("Could not keep a copy of a signing link:", error);
@@ -66,7 +67,7 @@ const pendingCopies = new Set<Promise<void>>();
  * on another connection. On Vercel the function stays up until it is done.
  */
 export function keepSigningLinkCopy(
-  link: { exp: number; token: string; tokenHash: string },
+  link: { token: string; tokenHash: string },
   options: { env?: EnvSource } = {},
 ): void {
   const pending = rememberSigningLink(link, options).finally(() => {
@@ -121,6 +122,7 @@ export async function getCopyableSigningLink(
         and e.delivery <> 'embedded'
         and s.status = 'notified'
         and s.signing_token_expires_at > $4
+        and (e.expires_at is null or e.expires_at > $4)
     `,
     [signerId, envelopeId, userId, nowUnixTimestamp],
   );

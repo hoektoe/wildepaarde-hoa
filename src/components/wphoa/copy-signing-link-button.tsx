@@ -100,7 +100,7 @@ export function CopySigningLinkButton({
       </button>
       {state.kind === "error" ? (
         <p
-          className="max-w-56 text-xs text-(--danger) sm:text-right"
+          className="basis-full text-xs sm:max-w-56 sm:basis-auto text-(--danger) sm:text-right"
           role="alert"
         >
           {state.message}
@@ -109,7 +109,7 @@ export function CopySigningLinkButton({
       {state.kind === "manual" ? (
         <input
           aria-label="Signing link"
-          className="w-56 rounded border px-2 py-1 text-xs"
+          className="basis-full rounded border px-2 py-1 text-xs sm:w-56 sm:basis-auto"
           onFocus={(event) => event.target.select()}
           readOnly
           value={state.url}

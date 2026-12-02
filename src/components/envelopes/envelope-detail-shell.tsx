@@ -945,7 +945,7 @@ export function EnvelopeDetailShell({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                           <span
                             className={`pill ${signerStatusPillClasses[signer.status]}`}
                           >

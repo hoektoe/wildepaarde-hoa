@@ -32,7 +32,7 @@ export async function GET(request: Request, context: SigningLinkRouteContext) {
   const rateLimitResponse = await applyRateLimit({
     category: "wphoa_signing_link_copy",
     key: buildRateLimitKey(["wphoa-signing-link-copy", session.user.id, id]),
-    limit: 30,
+    limit: 120,
     request,
     userId: session.user.id,
     windowMs: 60 * 60 * 1000,
@@ -54,7 +54,7 @@ export async function GET(request: Request, context: SigningLinkRouteContext) {
       return NextResponse.json(
         {
           error:
-            "No link to copy. Send a reminder first: it emails a new link you can then copy.",
+            "No link to copy yet. Try again in a moment. Envelopes sent before Copy link was added have none: a reminder sends a new link you can then copy.",
         },
         { headers: noStore, status: 404 },
       );

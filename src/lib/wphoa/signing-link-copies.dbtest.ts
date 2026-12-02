@@ -156,3 +156,22 @@ test("a signer who has signed has no link to copy", async () => {
     null,
   );
 });
+
+test("a link kept alive past its first end by a later deadline can still be copied", async () => {
+  const { envelopeId, link, now, signerId, userId } =
+    await createSentEnvelope();
+
+  // As if the link were issued long ago and its deadline then moved on:
+  // issuing another link must not drop a copy a signer still holds.
+  await database.query(
+    `update wphoa_signing_link_copies set created_at = $2 where token_hash = $1`,
+    [link.tokenHash, now - 30 * DAY],
+  );
+  await issueSigningLink({ expiresInSeconds: DAY, issuedAt: now });
+  await settleSigningLinkCopies();
+
+  assert.equal(
+    await getCopyableSigningLink({ envelopeId, signerId, userId }),
+    link.url,
+  );
+});
