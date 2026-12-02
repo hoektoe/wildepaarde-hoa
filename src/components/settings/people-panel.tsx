@@ -30,6 +30,11 @@ function readPeopleList(payload: PeopleResponse): PeopleList | null {
       payload.administratorCount ??
       payload.people.filter((person) => person.role === "admin").length,
     people: payload.people,
+    stayingAdministratorCount:
+      payload.stayingAdministratorCount ??
+      payload.people.filter(
+        (person) => person.role === "admin" && !person.closing,
+      ).length,
     total: payload.total ?? payload.people.length,
   };
 }
@@ -57,6 +62,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
   const latestSearch = useRef(search);
   // Part 11: the person whose identity is being confirmed, and how.
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
   const [verificationNote, setVerificationNote] = useState("");
 
   useEffect(() => {
@@ -154,6 +160,44 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
     }
   }
 
+  async function resetTwoFactorFor(person: Person) {
+    if (pendingId) {
+      return;
+    }
+
+    setPendingId(person.id);
+    setError(null);
+
+    try {
+      const response = await fetch(
+        `/api/admin/people/${encodeURIComponent(person.id)}/two-factor?search=${encodeURIComponent(search)}`,
+        { method: "DELETE" },
+      );
+      const payload = (await response
+        .json()
+        .catch(() => null)) as PeopleResponse;
+      const changed = readPeopleList(payload);
+
+      if (!response.ok || !changed) {
+        setError(payload?.error ?? GENERIC_ERROR_MESSAGE);
+        return;
+      }
+
+      setResettingId(null);
+
+      if (latestSearch.current !== search) {
+        setReloads((count) => count + 1);
+        return;
+      }
+
+      setList(changed);
+    } catch {
+      setError(GENERIC_ERROR_MESSAGE);
+    } finally {
+      setPendingId(null);
+    }
+  }
+
   async function changePart11(
     person: Person,
     action: "revoke" | "unlock" | "verify",
@@ -206,6 +250,7 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
 
   const people = list?.people ?? null;
   const administratorCount = list?.administratorCount ?? 0;
+  const stayingAdministratorCount = list?.stayingAdministratorCount ?? 0;
   const searching = filter.trim().length > 0 || search.length > 0;
   const canSearch =
     list !== null && (searching || list.total >= SEARCH_FROM_TOTAL);
@@ -256,7 +301,12 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
           {people.map((person) => {
             const isAdmin = person.role === "admin";
             const isYou = person.id === you;
-            const isLastAdmin = isAdmin && administratorCount === 1;
+            // The last administrator who is staying keeps the role, even
+            // while one whose account is closing still has it (#208).
+            const isLastAdmin =
+              isAdmin &&
+              (administratorCount <= 1 ||
+                (!person.closing && stayingAdministratorCount <= 1));
 
             return (
               <li
@@ -304,7 +354,49 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                     {person.signingLockedAt !== null ? (
                       <span className="pill pill-danger">Signing locked</span>
                     ) : null}
+                    {person.twoFactorEnabled ? (
+                      <span className="pill pill-success">Two-step on</span>
+                    ) : null}
                   </div>
+                  {person.twoFactorEnabled && !isYou ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {resettingId === person.id ? (
+                        <>
+                          <span className="text-sm text-(--secondary)">
+                            Turn off their two-step sign-in and sign them out
+                            everywhere?
+                          </span>
+                          <button
+                            className="btn-quiet btn-quiet-danger"
+                            disabled={pendingId !== null}
+                            onClick={() => void resetTwoFactorFor(person)}
+                            type="button"
+                          >
+                            {pendingId === person.id ? "Resetting..." : "Reset"}
+                          </button>
+                          <button
+                            className="btn-quiet"
+                            disabled={pendingId !== null}
+                            onClick={() => setResettingId(null)}
+                            type="button"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          aria-label={`Reset two-step sign-in for ${person.name}`}
+                          className="btn-quiet"
+                          disabled={pendingId !== null}
+                          onClick={() => setResettingId(person.id)}
+                          title="For someone who lost their phone and their backup codes."
+                          type="button"
+                        >
+                          Reset two-step sign-in
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                   {/* Envelopes sent in Part 11 mode keep its rules after it is
                       turned off, so the controls stay for anyone they still
                       concern. */}
@@ -402,7 +494,9 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
                     onClick={() => void changeRole(person, "user")}
                     title={
                       isLastAdmin
-                        ? "There has to be at least one administrator."
+                        ? administratorCount <= 1
+                          ? "There has to be at least one administrator."
+                          : "There has to be at least one administrator whose account is staying. Make someone else an administrator first."
                         : undefined
                     }
                     type="button"

@@ -6,7 +6,7 @@ Short templates for the procedures Part 11 expects you to have. Put each into yo
 
 1. Only people who sign or send regulated records get an account. Each account is for one person and is never reassigned or reused, even after the person leaves.
 2. Before confirming an identity, the administrator checks it with `[a government photo ID in person / your HR record / …]`.
-3. The administrator confirms the identity in Settings, People, Confirm identity. The note says how the check was done and gives a reference, such as "Passport seen in person, HR record 4417". The note must not contain the ID number itself.
+3. The administrator confirms the identity in Settings, People, Confirm identity. The note says how the check was done and gives a reference, such as "Passport seen in person, HR record 4417". The note must not contain the ID number itself. The confirmation is of the account's name and email address as they are then: if either changes, the person cannot sign until an administrator checks them and confirms them again. Envelopes are sent, and signed, in the confirmed name. An unsigned invitation already sent under a previous name cannot be signed or edited after a name change, even once the new name is confirmed; the signer notifies the sender, who voids the original envelope with a reason (SOP-3) and sends a replacement envelope in the current confirmed name.
 4. `[A second administrator reviews new confirmations within N days.]`
 5. When a person leaves or changes role, the administrator takes back their identity confirmation the same day, then closes or limits the account.
 6. Every `[quarter]`, an administrator reviews every confirmed account against the current staff list, and records the review.
@@ -41,13 +41,13 @@ Short templates for the procedures Part 11 expects you to have. Put each into yo
 ## SOP-5 Audit trail review and records (11.10(c), (e))
 
 1. Every `[month]`, an administrator:
-   - opens Settings, Part 11 and confirms the site audit trail chain is intact;
+   - opens Settings, Organization, Sign-in security and confirms the site audit trail chain is intact;
    - downloads the site audit trail CSV for the period and files it in `[location]`;
    - looks for unexpected settings changes, role changes, Part 11 mode changes, identity changes and locks.
 2. For each finished regulated record, the sender files the signed PDF, the certificate and the envelope's audit trail CSV in `[the record system]` within `[N]` days.
 3. If a chain check ever shows broken, stop using the install for new records and handle it as an incident.
 4. Records are kept for `[the period your predicate rules require]`. They are deleted only by hand, under `[procedure]`, after that period, with the deletion recorded.
-5. Backups of the database and of the Blob store are taken `[how and how often]` and a restore is tested `[how often]`.
+5. Backups of the database and of the Blob store are taken `[daily, by the built-in backup (docs/backup-and-restore.md), or how]` and a restore is tested `[how often]`.
 
 ## SOP-6 Incidents
 

@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import {
+  afterCommit,
   type DbExecutor,
   getDb,
   queryMany,
   withTransaction,
 } from "../db/connection.ts";
+import { logAuditRecord } from "../security/logging.ts";
 import { canonicalJson } from "../utils/canonical-json.ts";
 
 // The install's own audit trail: changes that are not about one envelope,
@@ -16,6 +18,8 @@ import { canonicalJson } from "../utils/canonical-json.ts";
 // changed, removed or reordered row shows.
 
 export const systemAuditEventTypes = [
+  "account_closure_requested",
+  "account_deleted",
   "settings_changed",
   "part11_mode_changed",
   "role_changed",
@@ -24,6 +28,36 @@ export const systemAuditEventTypes = [
   "signing_locked",
   "signing_unlocked",
   "reauthentication_failed",
+  "sign_in_succeeded",
+  "sign_in_failed",
+  "sign_in_locked",
+  "signed_out",
+  "sessions_revoked",
+  "password_changed",
+  "password_reset",
+  "two_factor_enabled",
+  "two_factor_disabled",
+  "two_factor_backup_codes_regenerated",
+  "two_factor_reset",
+  "two_factor_requirement_changed",
+  "logo_changed",
+  "email_domain_changed",
+  "api_key_created",
+  "api_key_revoked",
+  "webhook_endpoint_created",
+  "webhook_endpoint_changed",
+  "webhook_endpoint_deleted",
+  "embed_origin_added",
+  "embed_origin_removed",
+  "envelope_deleted",
+  "envelope_file_downloaded",
+  "envelope_deletion_scheduled",
+  "envelope_deletion_cancelled",
+  "team_created",
+  "team_updated",
+  "team_deleted",
+  "team_member_added",
+  "team_member_removed",
 ] as const;
 
 export type SystemAuditEventType = (typeof systemAuditEventTypes)[number];
@@ -41,8 +75,17 @@ export type SystemAuditEvent = {
   userAgent: string | null;
 };
 
+export type SystemAuditActorType = "system" | "user";
+
 export type RecordSystemAuditEventInput = {
   actorEmail?: string | null;
+  /**
+   * Who did it, for the JSON audit line only (it is not a column and is
+   * not hashed). "system" is the install's own scheduled jobs, such as the
+   * daily cleanup deleting a closed account. Left out, it is "user": a
+   * person did it, even an unknown one, such as a failed sign-in.
+   */
+  actorType?: SystemAuditActorType;
   actorUserId?: string | null;
   createdAt?: number;
   event: SystemAuditEventType;
@@ -53,7 +96,7 @@ export type RecordSystemAuditEventInput = {
 };
 
 /** One key for the whole chain: writers take turns. */
-const SYSTEM_AUDIT_LOCK_ID = 746108325;
+export const SYSTEM_AUDIT_LOCK_ID = 746108325;
 
 type ChainedFields = Omit<SystemAuditEvent, never>;
 
@@ -105,6 +148,7 @@ async function insertChained(
     userAgent: input.userAgent ?? null,
   };
   const previousHash = previousRow?.rowHash ?? null;
+  const rowHash = computeSystemAuditRowHash(previousHash, fields);
 
   await database.query(
     `
@@ -125,9 +169,18 @@ async function insertChained(
       fields.metadata,
       fields.createdAt,
       previousHash,
-      computeSystemAuditRowHash(previousHash, fields),
+      rowHash,
     ],
   );
+
+  afterCommit(database, () => {
+    logAuditRecord({
+      ...fields,
+      actorType: input.actorType ?? "user",
+      rowHash,
+      trail: "site",
+    });
+  });
 
   return fields;
 }
