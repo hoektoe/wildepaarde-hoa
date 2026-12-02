@@ -2,6 +2,7 @@ import { SIGNING_LINK_TTL_SECONDS } from "../types/domain.ts";
 import { getEnv, type EnvSource } from "../utils/env.ts";
 import { requireConfigValue } from "./service-config.ts";
 import { issueOpaqueToken } from "./opaque-tokens.ts";
+import { keepSigningLinkCopy } from "../wphoa/signing-link-copies.ts";
 
 export type IssuedSigningLink = {
   exp: number;
@@ -44,6 +45,9 @@ export async function issueSigningLink(
     expiresInSeconds: expiresInSeconds ?? config.defaultTtlSeconds,
     issuedAt,
   });
+
+  // Wilde Paarde: keep a sealed copy so the sender can copy the link.
+  keepSigningLinkCopy(issuedToken, { env: options.env });
 
   return {
     ...issuedToken,
