@@ -18,6 +18,7 @@ import { ShellButton } from "@/components/shared/form-shell";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusPanel } from "@/components/shared/status-panel";
 import { SaveTemplateDialog } from "@/components/templates/save-template-dialog";
+import { CopySigningLinkButton } from "@/components/wphoa/copy-signing-link-button";
 import {
   Dialog,
   DialogContent,
@@ -944,7 +945,7 @@ export function EnvelopeDetailShell({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                        <div className="flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                           <span
                             className={`pill ${signerStatusPillClasses[signer.status]}`}
                           >
@@ -987,6 +988,16 @@ export function EnvelopeDetailShell({
                               />
                               Change
                             </button>
+                          ) : null}
+                          {/* Wilde Paarde: copy the waiting signer's link. */}
+                          {isOwnEnvelope &&
+                          activeRecord.status === "sent" &&
+                          !isEmbedded &&
+                          signer.status === "waiting" ? (
+                            <CopySigningLinkButton
+                              envelopeId={envelopeId}
+                              signerId={signer.id}
+                            />
                           ) : null}
                         </div>
                       </div>
