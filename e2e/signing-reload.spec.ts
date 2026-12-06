@@ -69,15 +69,6 @@ test("a signer is asked before a reload throws away what they entered", async ({
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(consent).toBeHidden();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();

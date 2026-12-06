@@ -82,15 +82,6 @@ test("an approver approves after the signer, and that finishes the envelope", as
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(consent).toBeHidden();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
@@ -119,17 +110,6 @@ test("an approver approves after the signer, and that finishes the envelope", as
 
     await approverPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = approverPage.getByRole("dialog", {
-      name: "Before you approve",
-    });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(consent).toBeHidden();
     await approverPage
       .getByRole("button", { exact: true, name: "Approve" })
       .click();

@@ -12,7 +12,8 @@ import { createHash } from "node:crypto";
 
 import { tidyDisclosureText } from "./consent-disclosure-notice.ts";
 
-export const ELECTRONIC_RECORDS_DISCLOSURE_VERSION = "2026-11-13";
+// Wilde Paarde: names the finish-button agreement, not the upstream screen.
+export const ELECTRONIC_RECORDS_DISCLOSURE_VERSION = "wphoa-finish-2026-12-06";
 
 /** The longest custom disclosure, in characters. */
 export const DISCLOSURE_MAX_LENGTH = 6000;
@@ -80,8 +81,10 @@ export function standardDisclosureTemplate(): string {
     .join("\n\n");
 }
 
+// Wilde Paarde: signers see no disclosure screen. The finish dialog's
+// Finish or Approve button is the agreement, so the audit trail says so.
 export const CONSENT_STATEMENT =
-  "I have read the disclosure above, I can open and save PDF files on this device, and I agree to use electronic records and signatures for this document.";
+  "I confirmed my electronic signature or approval in the finish dialog.";
 
 /**
  * A custom disclosure as it is stored: line endings made the same and the
