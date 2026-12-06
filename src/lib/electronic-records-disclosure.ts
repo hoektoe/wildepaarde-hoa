@@ -12,7 +12,8 @@ import { createHash } from "node:crypto";
 
 import { tidyDisclosureText } from "./consent-disclosure-notice.ts";
 
-export const ELECTRONIC_RECORDS_DISCLOSURE_VERSION = "2026-11-13";
+// Wilde Paarde: names the finish-button agreement, not the upstream screen.
+export const ELECTRONIC_RECORDS_DISCLOSURE_VERSION = "wphoa-finish-2026-12-06";
 
 /** The longest custom disclosure, in characters. */
 export const DISCLOSURE_MAX_LENGTH = 6000;

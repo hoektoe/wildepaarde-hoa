@@ -836,9 +836,12 @@ export function SigningLiveShell({
     if (consentedAt === null) {
       const consentProblem = await handleConsent();
 
+      // An empty problem means the page is reloading to show a new state.
       if (consentProblem !== null) {
-        setSubmitError(consentProblem);
-        setIsSubmitting(false);
+        if (consentProblem) {
+          setSubmitError(consentProblem);
+          setIsSubmitting(false);
+        }
         return;
       }
     }
@@ -936,7 +939,15 @@ export function SigningLiveShell({
       const payload = (await response.json().catch(() => null)) as {
         consentedAt?: number;
         error?: string;
+        state?: string;
       } | null;
+
+      // Wilde Paarde: a check that lapsed while filling in reloads the page.
+      if (!response.ok && payload?.state) {
+        leavingOnPurposeRef.current = true;
+        window.location.reload();
+        return "";
+      }
 
       if (!response.ok || typeof payload?.consentedAt !== "number") {
         const problem =
