@@ -81,10 +81,10 @@ export function standardDisclosureTemplate(): string {
     .join("\n\n");
 }
 
-// Wilde Paarde: signers see no disclosure screen; finishing is
-// the agreement, so the audit trail records these words.
+// Wilde Paarde: signers see no disclosure screen. The finish dialog's
+// Finish or Approve button is the agreement, so the audit trail says so.
 export const CONSENT_STATEMENT =
-  "By finishing, I agree to sign or approve this document electronically.";
+  "I confirmed my electronic signature or approval in the finish dialog.";
 
 /**
  * A custom disclosure as it is stored: line endings made the same and the

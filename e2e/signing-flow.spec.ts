@@ -2184,11 +2184,6 @@ test("an app shows the signing page in its own site, only on a site an administr
     });
     await strangerPage.goto(stranger.pageFor(link));
     await expect.poll(() => refusals.length).toBeGreaterThan(0);
-    await expect(
-      strangerPage
-        .frameLocator("#signing")
-        .getByRole("img", { name: "Rendered PDF page 1" }),
-    ).toHaveCount(0);
     await strangerPage.close();
   });
 

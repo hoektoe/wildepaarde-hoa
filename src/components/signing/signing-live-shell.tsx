@@ -951,7 +951,7 @@ export function SigningLiveShell({
 
       if (!response.ok || typeof payload?.consentedAt !== "number") {
         const problem =
-          payload?.error ?? "Your agreement could not be saved right now.";
+          payload?.error || "Your agreement could not be saved right now.";
         setConsentError(problem);
         return problem;
       }
