@@ -89,6 +89,9 @@ type PositionedSigningField = {
   width: string;
 };
 
+// Wilde Paarde: false hides the "Before you sign" screen.
+const SHOW_CONSENT_SCREEN = false;
+
 const defaultSubmitErrorMessage =
   "We couldn't finish signing right now. Reload the page or request a fresh signing link from the sender.";
 const defaultDeclineErrorMessage =
@@ -828,6 +831,18 @@ export function SigningLiveShell({
     setIsSubmitting(true);
     setSubmitError(null);
 
+    // Wilde Paarde: no "Before you sign" screen. Pressing Finish signing is
+    // the agreement to sign electronically, so it is recorded first.
+    if (consentedAt === null) {
+      const consentProblem = await handleConsent();
+
+      if (consentProblem !== null) {
+        setSubmitError(consentProblem);
+        setIsSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const response = await fetch(
         isApprover && record.approveUrl
@@ -908,7 +923,7 @@ export function SigningLiveShell({
     }
   }
 
-  async function handleConsent() {
+  async function handleConsent(): Promise<string | null> {
     setIsSavingConsent(true);
     setConsentError(null);
 
@@ -924,15 +939,18 @@ export function SigningLiveShell({
       } | null;
 
       if (!response.ok || typeof payload?.consentedAt !== "number") {
-        setConsentError(
-          payload?.error ?? "Your agreement could not be saved right now.",
-        );
-        return;
+        const problem =
+          payload?.error ?? "Your agreement could not be saved right now.";
+        setConsentError(problem);
+        return problem;
       }
 
       setConsentedAt(payload.consentedAt);
+      return null;
     } catch {
-      setConsentError("Your agreement could not be saved right now.");
+      const problem = "Your agreement could not be saved right now.";
+      setConsentError(problem);
+      return problem;
     } finally {
       setIsSavingConsent(false);
     }
@@ -1560,7 +1578,8 @@ export function SigningLiveShell({
         </DialogFrame>
       ) : null}
 
-      {consentedAt === null && !isDeclineDialogOpen ? (
+      {/* Wilde Paarde: the "Before you sign" screen is turned off. */}
+      {SHOW_CONSENT_SCREEN && consentedAt === null && !isDeclineDialogOpen ? (
         <DialogFrame
           description={`${record.senderName} sent you "${record.envelopeTitle}" to ${isApprover ? "review and approve" : "sign"} electronically.`}
           onClose={() => undefined}

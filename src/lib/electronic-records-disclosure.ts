@@ -80,8 +80,10 @@ export function standardDisclosureTemplate(): string {
     .join("\n\n");
 }
 
+// Wilde Paarde: signers see no disclosure screen; finishing is
+// the agreement, so the audit trail records these words.
 export const CONSENT_STATEMENT =
-  "I have read the disclosure above, I can open and save PDF files on this device, and I agree to use electronic records and signatures for this document.";
+  "By finishing, I agree to sign or approve this document electronically.";
 
 /**
  * A custom disclosure as it is stored: line endings made the same and the
