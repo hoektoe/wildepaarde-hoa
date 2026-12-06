@@ -589,21 +589,6 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
 
     await recipientPage.goto(signingLink);
 
-    // Agreement to electronic records comes before anything else.
-    const consent = recipientPage.getByRole("dialog", {
-      name: "Before you sign",
-    });
-
-    await expect(
-      consent.getByRole("button", { name: "Agree and continue" }),
-    ).toBeDisabled();
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(consent).toBeHidden();
     await expect(
       recipientPage.getByRole("img", { name: "Rendered PDF page 1" }),
     ).toBeVisible();
@@ -1051,14 +1036,6 @@ test("in Part 11 mode a verified account signs, with its password and a stated m
     await signerPage.getByLabel("Password").fill(PASSWORD);
     await signerPage.getByRole("button", { name: "Continue" }).click();
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
@@ -1234,14 +1211,6 @@ test("a signer signs with a qualified signature in their own name, through the s
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
@@ -1367,14 +1336,6 @@ test("a signer who declines is told the decline was recorded, not that the link 
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await signerPage
       .getByRole("button", { exact: true, name: "Decline" })
       .click();
@@ -1650,16 +1611,6 @@ test("a long Text answer keeps the signing page within the window", async ({
     const signerPage = await signerContext.newPage();
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
-
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
-    await expect(consent).toBeHidden();
 
     const pdfPage = signerPage.getByRole("img", {
       name: "Rendered PDF page 1",
@@ -1937,14 +1888,6 @@ test("an administrator makes an API key and a webhook, an app sends and download
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
@@ -2244,7 +2187,7 @@ test("an app shows the signing page in its own site, only on a site an administr
     await expect(
       strangerPage
         .frameLocator("#signing")
-        .getByRole("dialog", { name: "Before you sign" }),
+        .getByRole("img", { name: "Rendered PDF page 1" }),
     ).toHaveCount(0);
     await strangerPage.close();
   });
@@ -2256,14 +2199,6 @@ test("an app shows the signing page in its own site, only on a site an administr
     await portalPage.goto(portal.pageFor(link));
 
     const frame = portalPage.frameLocator("#signing");
-    const consent = frame.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await frame.getByRole("button", { exact: true, name: "Signature" }).click();
     await frame
       .getByRole("dialog", { name: "Add your signature" })

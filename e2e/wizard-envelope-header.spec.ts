@@ -62,14 +62,6 @@ test("on a wide screen a completed envelope's buttons wrap instead of covering i
 
     await signerPage.goto(extractLink(invitation.text, "/sign/"));
 
-    const consent = signerPage.getByRole("dialog", { name: "Before you sign" });
-
-    await consent
-      .getByRole("checkbox", {
-        name: "I agree to use electronic records and signatures",
-      })
-      .check();
-    await consent.getByRole("button", { name: "Agree and continue" }).click();
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
