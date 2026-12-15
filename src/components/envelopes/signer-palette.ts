@@ -25,8 +25,12 @@ export function getSignerPalette(index: number): SignerPalette {
     };
   }
 
+  // Wilde Paarde: eight colours, then they repeat, so signer 5 on is not
+  // green like signer 4.
+  const slot = (index % 8) + 1;
+
   return {
-    color: "var(--signer-4)",
-    tint: "var(--signer-4-tint)",
+    color: `var(--signer-${String(slot)})`,
+    tint: `var(--signer-${String(slot)}-tint)`,
   };
 }
