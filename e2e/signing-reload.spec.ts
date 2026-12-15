@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdministrator } from "./support/admin-session";
 import { extractLink, waitForEmail } from "./support/outbox";
 import { writeSamplePdf } from "./support/sample-pdf";
+import { applyDrawnSignature } from "./support/draw-signature";
 
 // Runs after signing-flow.spec.ts, which sets up the install and its
 // administrator.
@@ -72,10 +73,9 @@ test("a signer is asked before a reload throws away what they entered", async ({
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      signerPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await signerPage.getByLabel("Enter text").fill(ANSWER);
 
     const finish = signerPage.getByRole("button", { name: "Finish" });

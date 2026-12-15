@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdministrator } from "./support/admin-session";
 import { extractLink, waitForEmail } from "./support/outbox";
 import { writeSamplePdf } from "./support/sample-pdf";
+import { applyDrawnSignature } from "./support/draw-signature";
 
 // Runs after signing-flow.spec.ts, which sets up the install and its
 // administrator.
@@ -90,7 +91,7 @@ test("closing the signature dialog puts focus back on the field that opened it",
 
     await field.focus();
     await signerPage.keyboard.press("Enter");
-    await dialog.getByRole("button", { name: "Apply signature" }).click();
+    await applyDrawnSignature(dialog);
     await expect(dialog).toBeHidden();
     await expect(field).toBeFocused();
 

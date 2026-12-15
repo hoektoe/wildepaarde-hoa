@@ -15,6 +15,7 @@ import {
   hasValidSignature,
   startWebhookReceiver,
 } from "./support/webhook-receiver";
+import { applyDrawnSignature } from "./support/draw-signature";
 
 const PASSWORD = "correct horse battery staple 42";
 // The ampersand is on purpose: the name goes into HTML emails and page titles.
@@ -599,10 +600,9 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
     await recipientPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await recipientPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      recipientPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await recipientPage.getByLabel("Choose one").selectOption("Yearly");
     await recipientPage.getByRole("radio", { name: "No" }).click();
     await recipientPage.getByRole("radio", { name: "Yes" }).click();
@@ -1039,10 +1039,9 @@ test("in Part 11 mode a verified account signs, with its password and a stated m
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      signerPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await signerPage.getByRole("button", { name: "Finish" }).click();
 
     const finish = signerPage.getByRole("dialog", { name: "Finish signing?" });
@@ -1214,10 +1213,9 @@ test("a signer signs with a qualified signature in their own name, through the s
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      signerPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await signerPage.getByRole("button", { name: "Finish" }).click();
 
     const finish = signerPage.getByRole("dialog", { name: "Finish signing?" });
@@ -1891,10 +1889,9 @@ test("an administrator makes an API key and a webhook, an app sends and download
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      signerPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await signerPage.getByRole("button", { name: "Finish" }).click();
     await signerPage
       .getByRole("dialog", { name: "Finish signing?" })
@@ -2195,10 +2192,9 @@ test("an app shows the signing page in its own site, only on a site an administr
 
     const frame = portalPage.frameLocator("#signing");
     await frame.getByRole("button", { exact: true, name: "Signature" }).click();
-    await frame
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      frame.getByRole("dialog", { name: "Add your signature" }),
+    );
     await frame.getByRole("button", { name: "Finish" }).click();
     await frame
       .getByRole("dialog", { name: "Finish signing?" })
