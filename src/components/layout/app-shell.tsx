@@ -25,6 +25,8 @@ type AppShellProps = {
   children: ReactNode;
   /** Shown to the administrator until email can reach signers. */
   showEmailSetupNotice?: boolean;
+  /** Wilde Paarde: the administrator's MyEstateLife page. */
+  showEstateLife?: boolean;
   user: {
     email: string;
     name: string;
@@ -32,11 +34,17 @@ type AppShellProps = {
 };
 
 type ShellSection =
-  "documents" | "new-envelope" | "settings" | "templates" | "workspace";
+  | "documents"
+  | "estate-life"
+  | "new-envelope"
+  | "settings"
+  | "templates"
+  | "workspace";
 
 export function AppShell({
   children,
   showEmailSetupNotice = false,
+  showEstateLife = false,
   user,
 }: AppShellProps) {
   const pathname = usePathname() ?? "/dashboard";
@@ -44,6 +52,13 @@ export function AppShell({
   const [isSigningOut, setIsSigningOut] = useState(false);
   const currentSection = resolveSection(pathname);
   const initials = getInitials(user.name, { max: 2 }) || "SU";
+  const navItems = showEstateLife
+    ? [
+        ...primaryNavItems.slice(0, -1),
+        { href: "/estate-life", label: "Estate Life" },
+        ...primaryNavItems.slice(-1),
+      ]
+    : primaryNavItems;
 
   async function handleSignOut() {
     if (isSigningOut) {
@@ -75,7 +90,7 @@ export function AppShell({
               aria-label="Workspace"
               className="hidden items-center gap-1 md:flex"
             >
-              {primaryNavItems.map((item) => (
+              {navItems.map((item) => (
                 <AppNavLink
                   currentSection={currentSection}
                   item={item}
@@ -131,7 +146,7 @@ export function AppShell({
             aria-label="Workspace"
             className="-mx-1 flex w-full items-center gap-1 overflow-x-auto px-1 pb-1 md:hidden"
           >
-            {primaryNavItems.map((item) => (
+            {navItems.map((item) => (
               <AppNavLink
                 currentSection={currentSection}
                 item={item}
@@ -209,6 +224,10 @@ function resolveSection(pathname: string): ShellSection {
 
   if (pathname === "/dashboard" || /^\/envelopes\/[^/]+$/.test(pathname)) {
     return "documents";
+  }
+
+  if (pathname === "/estate-life") {
+    return "estate-life";
   }
 
   if (pathname === "/templates" || pathname.startsWith("/templates/")) {
