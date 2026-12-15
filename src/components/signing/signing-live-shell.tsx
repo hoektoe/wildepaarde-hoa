@@ -92,6 +92,9 @@ type PositionedSigningField = {
 // Wilde Paarde: false hides the "Before you sign" screen.
 const SHOW_CONSENT_SCREEN = false;
 
+// Wilde Paarde: false means signatures and initials can only be drawn.
+const ALLOW_TYPED_SIGNATURE = false;
+
 const defaultSubmitErrorMessage =
   "We couldn't finish signing right now. Reload the page or request a fresh signing link from the sender.";
 const defaultDeclineErrorMessage =
@@ -815,10 +818,11 @@ export function SigningLiveShell({
 
     setSignatureModal({
       fieldId: field.id,
-      mode:
-        existingFieldEntry?.inputMethod ??
-        reusableEntry?.inputMethod ??
-        "typed",
+      mode: ALLOW_TYPED_SIGNATURE
+        ? (existingFieldEntry?.inputMethod ??
+          reusableEntry?.inputMethod ??
+          "typed")
+        : "drawn",
       type: fieldType,
     });
   }
@@ -2196,6 +2200,31 @@ function SignatureModal({
     setTypedSignatureValue(value);
   }
 
+  const drawnPanel = (
+    <>
+      <SignatureDrawCanvas
+        emptyMessage={drawPreviewMessage}
+        // The canvas unmounts while the Type tab is shown, so it is seeded
+        // from the drawing that Apply would use, never a stale one.
+        initialDataUrl={drawnSignatureDataUrl}
+        key={drawnSignatureVersion}
+        onChange={setDrawnSignatureDataUrl}
+      />
+      <div className="mt-2 flex justify-end">
+        <ShellButton
+          className="min-h-10 px-4 text-sm"
+          onClick={() => {
+            setDrawnSignatureDataUrl(null);
+            onClearDrawnSignature();
+          }}
+          variant="ghost"
+        >
+          Clear
+        </ShellButton>
+      </div>
+    </>
+  );
+
   return (
     <DialogFrame
       description="By signing, you agree that this electronic signature is the legal equivalent of your manual signature."
@@ -2204,72 +2233,56 @@ function SignatureModal({
       }
       onClose={onClose}
     >
-      <SignatureModeTabs
-        drawnPanel={
-          <>
-            <SignatureDrawCanvas
-              emptyMessage={drawPreviewMessage}
-              // The canvas unmounts while the Type tab is shown, so it is seeded
-              // from the drawing that Apply would use, never a stale one.
-              initialDataUrl={drawnSignatureDataUrl}
-              key={drawnSignatureVersion}
-              onChange={setDrawnSignatureDataUrl}
-            />
-            <div className="mt-2 flex justify-end">
-              <ShellButton
-                className="min-h-10 px-4 text-sm"
-                onClick={() => {
-                  setDrawnSignatureDataUrl(null);
-                  onClearDrawnSignature();
-                }}
-                variant="ghost"
-              >
-                Clear
-              </ShellButton>
-            </div>
-          </>
-        }
-        mode={signatureMode}
-        onModeChange={onModeChange}
-        primitives={signatureModeTabsPrimitives}
-        typedPanel={
-          <>
-            <label className="grid gap-1.5">
-              <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                {fieldType === "initials" ? "Type initials" : "Type signature"}
-              </span>
-              <input
-                autoFocus
-                className="field-input"
-                id={`signature-modal-${fieldType}`}
-                maxLength={fieldType === "initials" ? 4 : 80}
-                name={`signature-modal-${fieldType}`}
-                onChange={(event) =>
-                  handleTypedSignatureValueChange(event.target.value)
-                }
-                placeholder={typedPlaceholder}
-                value={typedSignatureValue}
-              />
-            </label>
+      {/* Wilde Paarde: without typed signatures there is only the canvas. */}
+      {!ALLOW_TYPED_SIGNATURE ? (
+        <div className="well min-w-0 p-3">{drawnPanel}</div>
+      ) : (
+        <SignatureModeTabs
+          drawnPanel={drawnPanel}
+          mode={signatureMode}
+          onModeChange={onModeChange}
+          primitives={signatureModeTabsPrimitives}
+          typedPanel={
+            <>
+              <label className="grid gap-1.5">
+                <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+                  {fieldType === "initials"
+                    ? "Type initials"
+                    : "Type signature"}
+                </span>
+                <input
+                  autoFocus
+                  className="field-input"
+                  id={`signature-modal-${fieldType}`}
+                  maxLength={fieldType === "initials" ? 4 : 80}
+                  name={`signature-modal-${fieldType}`}
+                  onChange={(event) =>
+                    handleTypedSignatureValueChange(event.target.value)
+                  }
+                  placeholder={typedPlaceholder}
+                  value={typedSignatureValue}
+                />
+              </label>
 
-            <div className="well px-6 py-8 text-center">
-              <p
-                className={`text-[40px] leading-none sm:text-[52px] ${
-                  normalizedTypedSignatureValue
-                    ? "text-(--fg)"
-                    : "text-(--placeholder)"
-                }`}
-                style={{ fontFamily: typedSignatureFont }}
-              >
-                {normalizedTypedSignatureValue || typedPlaceholder}
-              </p>
-              <p className="mt-4 text-xs font-medium text-(--tertiary)">
-                Rendered in signature style
-              </p>
-            </div>
-          </>
-        }
-      />
+              <div className="well px-6 py-8 text-center">
+                <p
+                  className={`text-[40px] leading-none sm:text-[52px] ${
+                    normalizedTypedSignatureValue
+                      ? "text-(--fg)"
+                      : "text-(--placeholder)"
+                  }`}
+                  style={{ fontFamily: typedSignatureFont }}
+                >
+                  {normalizedTypedSignatureValue || typedPlaceholder}
+                </p>
+                <p className="mt-4 text-xs font-medium text-(--tertiary)">
+                  Rendered in signature style
+                </p>
+              </div>
+            </>
+          }
+        />
+      )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <ShellButton onClick={onClose} variant="secondary">

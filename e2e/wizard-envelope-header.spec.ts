@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { signInAsAdministrator } from "./support/admin-session";
 import { extractLink, waitForEmail } from "./support/outbox";
 import { writeSamplePdf } from "./support/sample-pdf";
+import { applyDrawnSignature } from "./support/draw-signature";
 
 // Runs after signing-flow.spec.ts, which sets up the install and its
 // administrator.
@@ -65,10 +66,9 @@ test("on a wide screen a completed envelope's buttons wrap instead of covering i
     await signerPage
       .getByRole("button", { exact: true, name: "Signature" })
       .click();
-    await signerPage
-      .getByRole("dialog", { name: "Add your signature" })
-      .getByRole("button", { name: "Apply signature" })
-      .click();
+    await applyDrawnSignature(
+      signerPage.getByRole("dialog", { name: "Add your signature" }),
+    );
     await signerPage.getByRole("button", { name: "Finish" }).click();
     await signerPage
       .getByRole("dialog", { name: "Finish signing?" })
