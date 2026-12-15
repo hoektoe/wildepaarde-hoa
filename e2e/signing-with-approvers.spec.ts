@@ -33,6 +33,9 @@ test("an approver approves after the signer, and that finishes the envelope", as
     await page.getByLabel("Signer 2 name").fill(APPROVER.name);
     await page.getByLabel("Signer 2 email").fill(APPROVER.email);
     await page.getByLabel("Signer 2 role").selectOption("approver");
+    await page
+      .getByRole("checkbox", { name: "Sign at the same time as Signer 1" })
+      .uncheck();
     await page.getByRole("button", { name: "Next →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
