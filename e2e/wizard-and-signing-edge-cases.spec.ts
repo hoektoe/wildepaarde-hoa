@@ -36,6 +36,16 @@ async function startEnvelope(
       .getByLabel(`Signer ${String(index + 1)} email`)
       .fill(signer.email);
   }
+
+  // Wilde Paarde: new signers sign at the same time by default; these
+  // tests start from one signer after another.
+  for (let order = 1; order < signers.length; order += 1) {
+    await page
+      .getByRole("checkbox", {
+        name: `Sign at the same time as Signer ${String(order)}`,
+      })
+      .uncheck();
+  }
 }
 
 async function place(page: Page, tool: string, signer: string, y: number) {

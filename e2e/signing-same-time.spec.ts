@@ -76,12 +76,13 @@ test("two signers of one step sign in any order, then the next step is invited",
         .fill(signer.email);
     }
 
-    await page
-      .getByRole("checkbox", { name: "Sign at the same time as Signer 1" })
-      .check();
+    // Wilde Paarde: a new signer signs at the same time by default.
     await expect(
-      page.getByRole("checkbox", { name: "Sign at the same time as Signer 2" }),
-    ).not.toBeChecked();
+      page.getByRole("checkbox", { name: "Sign at the same time as Signer 1" }),
+    ).toBeChecked();
+    await page
+      .getByRole("checkbox", { name: "Sign at the same time as Signer 2" })
+      .uncheck();
     await page.getByRole("button", { name: "Next →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 

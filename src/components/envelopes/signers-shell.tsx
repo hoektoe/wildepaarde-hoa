@@ -144,6 +144,10 @@ function computeSigningSteps(
 
 type SignerCheckChoice = "access_code" | "email_code" | "none";
 
+// Wilde Paarde: signers get no extra check, so the choice is hidden. A signer
+// that already has a check still shows it, so it can be seen and removed.
+const SHOW_SIGNER_CHECKS = false;
+
 // One check per signer. The server still honours both at once (the signer
 // must then pass both), which older envelopes and API callers may have set.
 const SIGNER_CHECK_CHOICES: readonly {
@@ -641,74 +645,76 @@ function SignerCard({
           </label>
         ) : null}
 
-        <fieldset className="grid gap-3 rounded-2xl bg-white p-4 text-sm text-(--fg) sm:p-5">
-          <legend className="sr-only">Extra check before signing</legend>
-          <p className="font-bold text-(--fg)">
-            Extra check before signing{" "}
-            <span className="font-normal text-(--secondary)">(optional)</span>
-          </p>
-          <p className="text-[0.8125rem] leading-5 text-(--secondary)">
-            By default anyone holding the emailed link can sign. Pick a check
-            when the signer&apos;s identity matters.
-          </p>
-          {checkChoice === "both" ? (
-            <p className="text-[0.8125rem] leading-5 text-(--secondary)">
-              This signer has both an emailed code and an access code, so they
-              must pass both. Picking one option below removes the other.
+        {SHOW_SIGNER_CHECKS || checkChoice !== "none" ? (
+          <fieldset className="grid gap-3 rounded-2xl bg-white p-4 text-sm text-(--fg) sm:p-5">
+            <legend className="sr-only">Extra check before signing</legend>
+            <p className="font-bold text-(--fg)">
+              Extra check before signing{" "}
+              <span className="font-normal text-(--secondary)">(optional)</span>
             </p>
-          ) : null}
-          <div className="grid gap-2" role="radiogroup">
-            {SIGNER_CHECK_CHOICES.map((choice) => (
-              <label className="flex items-start gap-3" key={choice.value}>
-                <input
-                  aria-label={`Signer ${order} check: ${choice.label}`}
-                  checked={checkChoice === choice.value}
-                  className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-(--accent)"
-                  disabled={disabled}
-                  name={`signer-${signer.localId}-check`}
-                  onChange={() => onChecksChange(choosePatch(choice.value))}
-                  type="radio"
-                  value={choice.value}
-                />
-                <span>{choice.label}</span>
-              </label>
-            ))}
-          </div>
-          {signer.wantsAccessCode ? (
-            <label className="grid gap-2">
-              <span className="text-[0.8125rem] font-semibold text-(--secondary)">
-                Access code you will give them yourself, for example by phone
-                {keepsSavedCode
-                  ? " (a code is set; type a new one to change it)"
-                  : ""}
-              </span>
-              <input
-                aria-invalid={accessCodeError ? true : undefined}
-                aria-label={`Signer ${order} access code`}
-                autoComplete="off"
-                className="field-input"
-                disabled={disabled}
-                maxLength={64}
-                onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                  onChecksChange({ accessCode: event.target.value })
-                }
-                placeholder={
-                  keepsSavedCode ? "••••••" : "At least 4 characters"
-                }
-                type="text"
-                value={signer.accessCode}
-              />
-              {accessCodeError ? (
-                <span
-                  className="text-xs font-semibold text-(--danger)"
-                  role="alert"
-                >
-                  {accessCodeError}
+            <p className="text-[0.8125rem] leading-5 text-(--secondary)">
+              By default anyone holding the emailed link can sign. Pick a check
+              when the signer&apos;s identity matters.
+            </p>
+            {checkChoice === "both" ? (
+              <p className="text-[0.8125rem] leading-5 text-(--secondary)">
+                This signer has both an emailed code and an access code, so they
+                must pass both. Picking one option below removes the other.
+              </p>
+            ) : null}
+            <div className="grid gap-2" role="radiogroup">
+              {SIGNER_CHECK_CHOICES.map((choice) => (
+                <label className="flex items-start gap-3" key={choice.value}>
+                  <input
+                    aria-label={`Signer ${order} check: ${choice.label}`}
+                    checked={checkChoice === choice.value}
+                    className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-(--accent)"
+                    disabled={disabled}
+                    name={`signer-${signer.localId}-check`}
+                    onChange={() => onChecksChange(choosePatch(choice.value))}
+                    type="radio"
+                    value={choice.value}
+                  />
+                  <span>{choice.label}</span>
+                </label>
+              ))}
+            </div>
+            {signer.wantsAccessCode ? (
+              <label className="grid gap-2">
+                <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+                  Access code you will give them yourself, for example by phone
+                  {keepsSavedCode
+                    ? " (a code is set; type a new one to change it)"
+                    : ""}
                 </span>
-              ) : null}
-            </label>
-          ) : null}
-        </fieldset>
+                <input
+                  aria-invalid={accessCodeError ? true : undefined}
+                  aria-label={`Signer ${order} access code`}
+                  autoComplete="off"
+                  className="field-input"
+                  disabled={disabled}
+                  maxLength={64}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    onChecksChange({ accessCode: event.target.value })
+                  }
+                  placeholder={
+                    keepsSavedCode ? "••••••" : "At least 4 characters"
+                  }
+                  type="text"
+                  value={signer.accessCode}
+                />
+                {accessCodeError ? (
+                  <span
+                    className="text-xs font-semibold text-(--danger)"
+                    role="alert"
+                  >
+                    {accessCodeError}
+                  </span>
+                ) : null}
+              </label>
+            ) : null}
+          </fieldset>
+        ) : null}
       </div>
     </li>
   );
@@ -1000,7 +1006,8 @@ export function SignersShell({
     nextSignerNumberRef.current += 1;
     setSigners((currentSigners) => [
       ...currentSigners,
-      createSigner(`signer-${nextSignerNumber}`),
+      // Wilde Paarde: a new signer signs at the same time as the one above.
+      createSigner(`signer-${nextSignerNumber}`, { withPrevious: true }),
     ]);
   }
 
