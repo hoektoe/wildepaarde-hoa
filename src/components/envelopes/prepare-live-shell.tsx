@@ -274,12 +274,15 @@ function buildLiveSigners(
   signers: PrepareEnvelopeData["signers"],
 ): PrepareShellSigner[] {
   return (
-    signers
-      // Approvers approve or reject the document and have no fields.
-      .filter((signer) => signer.role !== "approver")
+    [...signers]
       .sort((left, right) => left.order - right.order)
-      .map((signer, index) => ({
-        ...getSignerPalette(index),
+      // Wilde Paarde: colours follow the full signer list, approvers
+      // included, so each signer has the same colour as on Signers and Review.
+      .map((signer, index) => ({ palette: getSignerPalette(index), signer }))
+      // Approvers approve or reject the document and have no fields.
+      .filter(({ signer }) => signer.role !== "approver")
+      .map(({ palette, signer }) => ({
+        ...palette,
         email: signer.email,
         id: signer.id,
         name: signer.name,

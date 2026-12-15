@@ -96,6 +96,15 @@
   --signer-3-tint: rgba(217, 119, 6, 0.14);
   --signer-4: #047857;
   --signer-4-tint: rgba(5, 150, 105, 0.12);
+  /* Wilde Paarde: signers 5 to 8 get their own colours too. */
+  --signer-5: #be185d;
+  --signer-5-tint: rgba(190, 24, 93, 0.12);
+  --signer-6: #0e7490;
+  --signer-6-tint: rgba(14, 116, 144, 0.12);
+  --signer-7: #b91c1c;
+  --signer-7-tint: rgba(185, 28, 28, 0.12);
+  --signer-8: #334155;
+  --signer-8-tint: rgba(51, 65, 85, 0.12);
   --radius: 0.75rem;
 }
 
