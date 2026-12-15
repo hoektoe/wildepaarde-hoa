@@ -663,7 +663,13 @@ function SignerCard({
               </p>
             ) : null}
             <div className="grid gap-2" role="radiogroup">
-              {SIGNER_CHECK_CHOICES.map((choice) => (
+              {SIGNER_CHECK_CHOICES.filter(
+                // Wilde Paarde: only the saved check and "No extra check".
+                (choice) =>
+                  SHOW_SIGNER_CHECKS ||
+                  choice.value === "none" ||
+                  choice.value === checkChoice,
+              ).map((choice) => (
                 <label className="flex items-start gap-3" key={choice.value}>
                   <input
                     aria-label={`Signer ${order} check: ${choice.label}`}
@@ -679,7 +685,7 @@ function SignerCard({
                 </label>
               ))}
             </div>
-            {signer.wantsAccessCode ? (
+            {SHOW_SIGNER_CHECKS && signer.wantsAccessCode ? (
               <label className="grid gap-2">
                 <span className="text-[0.8125rem] font-semibold text-(--secondary)">
                   Access code you will give them yourself, for example by phone
