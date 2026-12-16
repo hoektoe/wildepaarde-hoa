@@ -3,7 +3,12 @@
 // (myestatelife-ops). The browser work happens there; this site only asks.
 //
 // MEL_SERVICE_URL   the MEL dashboard's address
-// MEL_SERVICE_TOKEN the shared token it knows as HOA_SERVICE_TOKEN
+// MEL_SERVICE_TOKEN the signing secret it knows as HOA_SERVICE_TOKEN
+//
+// Each request is signed, so the secret never leaves this server. MEL checks
+// the signature, refuses it after a minute, and accepts only the emails on
+// its HOA_SERVICE_ACTORS list. The format is in myestatelife-ops
+// hosted/dashboard/src/server/service.ts.
 
 export const ESTATE_LIFE_KINDS = ["staff", "regular"] as const;
 export type EstateLifeKind = (typeof ESTATE_LIFE_KINDS)[number];
@@ -49,11 +54,13 @@ export type EstateLifeView = {
 };
 
 export class EstateLifeError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
     super(code);
+    this.status = status;
+    this.code = code;
   }
 }
 
@@ -67,6 +74,7 @@ const messages: Record<string, string> = {
     "The list changed. Refresh and select again.",
   "selection-source-is-not-current":
     "A newer check finished. Refresh and select again.",
+  "rate-limited": "Too many requests. Try again in a minute.",
   "shared-account-busy":
     "MyEstateLife is busy with another run. Try again in a minute.",
   unavailable: "MyEstateLife could not be reached. Try again in a minute.",
@@ -91,26 +99,81 @@ export function estateLifeConfigured(): boolean {
   return !!(process.env.MEL_SERVICE_URL && process.env.MEL_SERVICE_TOKEN);
 }
 
+const encoder = new TextEncoder();
+const hex = (bytes: ArrayBuffer) =>
+  Array.from(new Uint8Array(bytes), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+
+/** The x-estate-* headers MEL expects. */
+export async function signEstateLifeRequest(
+  secret: string,
+  request: {
+    actor: string;
+    body: string;
+    method: string;
+    path: string;
+    timestamp: number;
+  },
+): Promise<Record<string, string>> {
+  const timestamp = String(request.timestamp);
+  const bodyHash = hex(
+    await crypto.subtle.digest("SHA-256", encoder.encode(request.body)),
+  );
+  const message = [
+    "v1",
+    request.method,
+    request.path,
+    request.actor,
+    timestamp,
+    bodyHash,
+  ].join("\n");
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { hash: "SHA-256", name: "HMAC" },
+    false,
+    ["sign"],
+  );
+
+  return {
+    "x-estate-actor": request.actor,
+    "x-estate-signature": hex(
+      await crypto.subtle.sign("HMAC", key, encoder.encode(message)),
+    ),
+    "x-estate-timestamp": timestamp,
+  };
+}
+
 async function call<T>(
   path: string,
   actorEmail: string,
   init: { body?: unknown; method?: "GET" | "POST" } = {},
 ): Promise<T> {
   const { token, url } = config();
+  const target = new URL(`${url}/api/service${path}`);
+  const method = init.method ?? "GET";
+  const body = init.body === undefined ? "" : JSON.stringify(init.body);
   let response: Response;
 
   try {
-    response = await fetch(`${url}/api/service${path}`, {
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    const signature = await signEstateLifeRequest(token, {
+      actor: actorEmail.trim().toLowerCase(),
+      body,
+      method,
+      path: target.pathname + target.search,
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+
+    response = await fetch(target, {
+      body: body || undefined,
       cache: "no-store",
       headers: {
-        authorization: `Bearer ${token}`,
-        "x-estate-actor": actorEmail.trim().toLowerCase(),
-        ...(init.body === undefined
-          ? {}
-          : { "content-type": "application/json" }),
+        ...signature,
+        ...(body ? { "content-type": "application/json" } : {}),
       },
-      method: init.method ?? "GET",
+      method,
+      redirect: "error",
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
@@ -122,7 +185,7 @@ async function call<T>(
 
   if (!response.ok || !payload) {
     throw new EstateLifeError(
-      response.status === 403 ? 403 : response.status === 409 ? 409 : 503,
+      [403, 409, 429].includes(response.status) ? response.status : 503,
       response.status === 403
         ? "access-denied"
         : (payload?.error ?? "unavailable"),
