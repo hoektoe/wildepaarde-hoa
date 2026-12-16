@@ -44,6 +44,7 @@ export default async function AuthenticatedAppLayout({
         // Only the administrator can do anything about email, so only the
         // administrator is told when it still needs setting up.
         showEmailSetupNotice={isAdmin && emailNeedsAttention(settings)}
+        showEstateLife={isAdmin}
         user={{
           email: session.user.email,
           name: session.user.name,
