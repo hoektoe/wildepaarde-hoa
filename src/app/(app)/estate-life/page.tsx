@@ -21,7 +21,12 @@ type PageProps = {
 export default async function EstateLifePage({ searchParams }: PageProps) {
   const session = await getAuthSession();
 
-  if (!session || !(await isAdminUser(session.user.id))) {
+  // MEL trusts this site to name only a verified email: never anyone else.
+  if (
+    !session ||
+    session.user.emailVerified !== true ||
+    !(await isAdminUser(session.user.id))
+  ) {
     notFound();
   }
 
