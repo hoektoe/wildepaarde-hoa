@@ -212,36 +212,40 @@ export function EstateLifeView({
           <h1 className="text-[clamp(1.625rem,3vw,2rem)] font-extrabold leading-[1.15] tracking-[-0.03em] text-(--fg)">
             Estate Life
           </h1>
-          <p
-            aria-live="polite"
-            className="flex items-center gap-2 text-[0.9375rem] leading-6 text-(--secondary)"
-          >
-            {running ? (
-              <span
-                aria-hidden="true"
-                className="inline-flex size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
-              />
-            ) : null}
-            {statusLine}
-          </p>
+          {view ? (
+            <p
+              aria-live="polite"
+              className="flex items-center gap-2 text-[0.9375rem] leading-6 text-(--secondary)"
+            >
+              {running ? (
+                <span
+                  aria-hidden="true"
+                  className="inline-flex size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+                />
+              ) : null}
+              {statusLine}
+            </p>
+          ) : null}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <ShellButton
-            disabled={blocked}
-            loading={pending === "hard"}
-            onClick={() => void act("hard")}
-            variant="secondary"
-          >
-            Recheck all
-          </ShellButton>
-          <ShellButton
-            disabled={blocked}
-            loading={pending === "soft"}
-            onClick={() => void act("soft")}
-          >
-            Check documents
-          </ShellButton>
-        </div>
+        {view ? (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <ShellButton
+              disabled={blocked}
+              loading={pending === "hard"}
+              onClick={() => void act("hard")}
+              variant="secondary"
+            >
+              Recheck all
+            </ShellButton>
+            <ShellButton
+              disabled={blocked}
+              loading={pending === "soft"}
+              onClick={() => void act("soft")}
+            >
+              Check documents
+            </ShellButton>
+          </div>
+        ) : null}
       </div>
 
       <nav aria-label="List" className="segmented self-start">
@@ -278,34 +282,36 @@ export function EstateLifeView({
           data-animate="enter"
           data-animate-delay="1"
         >
-          <div className="flex flex-col gap-3 border-b border-(--border) px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div aria-label="Show" className="segmented" role="group">
-              {filters.map((option) => (
-                <button
-                  aria-pressed={option === filter}
-                  className="segmented-item min-h-11 gap-1.5"
-                  key={option}
-                  onClick={() => setFilter(option)}
-                  type="button"
+          {rows.length > 0 ? (
+            <div className="flex flex-col gap-3 border-b border-(--border) px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div aria-label="Show" className="segmented" role="group">
+                {filters.map((option) => (
+                  <button
+                    aria-pressed={option === filter}
+                    className="segmented-item min-h-11 gap-1.5"
+                    key={option}
+                    onClick={() => setFilter(option)}
+                    type="button"
+                  >
+                    {filterLabels[option]}
+                    <span className="tabular-nums text-(--tertiary)">
+                      {option === "all" ? rows.length : counts[option]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {selected.size > 0 ? (
+                <ShellButton
+                  disabled={blocked}
+                  loading={pending === "save"}
+                  onClick={() => void act("save")}
                 >
-                  {filterLabels[option]}
-                  <span className="tabular-nums text-(--tertiary)">
-                    {option === "all" ? rows.length : counts[option]}
-                  </span>
-                </button>
-              ))}
+                  Save {selected.size}{" "}
+                  {selected.size === 1 ? "document" : "documents"}
+                </ShellButton>
+              ) : null}
             </div>
-            {selected.size > 0 ? (
-              <ShellButton
-                disabled={blocked}
-                loading={pending === "save"}
-                onClick={() => void act("save")}
-              >
-                Save {selected.size}{" "}
-                {selected.size === 1 ? "document" : "documents"}
-              </ShellButton>
-            ) : null}
-          </div>
+          ) : null}
 
           {shown.length === 0 ? (
             <p className="px-6 py-14 text-center text-[0.9375rem] text-(--secondary)">
